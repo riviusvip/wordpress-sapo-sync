@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SyncStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+  SKIPPED
+}
+
+enum SyncAction {
+  CREATED
+  UPDATED
+  SKIPPED
+  FAILED
+}
+
+model ProductMapping {
+  id Int @id @default(autoincrement())
+
+  mappingKey String @unique
+
+  wooProductId String
+  wooVariantId String?
+
+  sapoProductId String?
+  sapoVariantId String?
+
+  sku         String  @unique
+  productName String?
+
+  lastPayloadHash String?
+  lastStatus      SyncStatus @default(PENDING)
+  lastError       String?
+  lastSyncedAt    DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  syncLogs SyncLog[]
+
+  @@index([wooProductId])
+  @@index([wooVariantId])
+  @@index([sapoProductId])
+  @@index([sapoVariantId])
+  @@index([lastStatus])
+  @@index([lastSyncedAt])
+}
+
+model SyncLog {
+  id Int @id @default(autoincrement())
+
+  productMappingId Int?
+
+  wooProductId String?
+  wooVariantId String?
+
+  sapoProductId String?
+  sapoVariantId String?
+
+  sku String?
+
+  action SyncAction
+  status SyncStatus
+
+  message String?
+
+  requestPayload  Json?
+  responsePayload Json?
+  errorDetail     Json?
+
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  productMapping ProductMapping? @relation(fields: [productMappingId], references: [id], onDelete: SetNull)
+
+  @@index([productMappingId])
+  @@index([wooProductId])
+  @@index([wooVariantId])
+  @@index([sapoProductId])
+  @@index([sapoVariantId])
+  @@index([sku])
+  @@index([status])
+  @@index([startedAt])
+}
